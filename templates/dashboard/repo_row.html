@@ -1,0 +1,46 @@
+﻿{% if error %}
+<tr>
+    <td colspan="3">
+        <span class="status-failed">{{ error }}</span>
+    </td>
+</tr>
+{% else %}
+<tr
+    id="repo-{{ repo.id }}"
+    {% if repo.status == "indexing" or repo.status == "pending" %}
+    hx-get="/repos/{{ repo.id }}/status/"
+    hx-trigger="every 5s"
+    hx-swap="outerHTML"
+    {% endif %}
+>
+
+<td>{{ repo.name }}</td>
+
+<td>
+
+{% if repo.status == "ready" %}
+    <span class="status-ready">Ready</span>
+{% elif repo.status == "indexing" %}
+    <span class="status-indexing">Indexing...</span>
+{% elif repo.status == "failed" %}
+    <span class="status-failed">Failed</span>
+{% else %}
+    <span>Pending</span>
+{% endif %}
+
+</td>
+
+<td>
+
+{% if repo.status == "ready" %}
+<a href="/repo/{{ repo.id }}/chat/" class="primary-btn">
+Chat
+</a>
+{% else %}
+<span>Indexing...</span>
+{% endif %}
+
+</td>
+
+</tr>
+{% endif %}

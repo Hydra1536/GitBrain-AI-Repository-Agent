@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<h1>Dashboard</h1>
+
+<!-- Repo Form -->
+<div class="card">
+    {% include "dashboard/repo_form.html" %}
+</div>
+
+<!-- Repo List -->
+<div class="card">
+
+    <h3>Your Repositories</h3>
+
+    <div id="repo-list"
+        hx-get="/repos/list/"
+        hx-trigger="load"
+        hx-swap="innerHTML"
+    >
+        Loading repositories...
+    </div>
+
+</div>
+
+{% endblock %}

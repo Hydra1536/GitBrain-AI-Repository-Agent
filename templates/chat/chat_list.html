@@ -1,0 +1,32 @@
+﻿{% extends "base.html" %}
+
+{% block content %}
+
+<h1>Your Chats</h1>
+
+{% if sessions %}
+<table class="repo-table">
+    <thead>
+        <tr>
+            <th>Repository</th>
+            <th>Last Updated</th>
+            <th>Open</th>
+        </tr>
+    </thead>
+    <tbody>
+    {% for session in sessions %}
+        <tr>
+            <td>{{ session.repository.name }}</td>
+            <td>{{ session.created_at }}</td>
+            <td>
+                <a class="primary-btn" href="/repo/{{ session.repository.id }}/chat/">Open</a>
+            </td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p>No chat sessions yet.</p>
+{% endif %}
+
+{% endblock %}

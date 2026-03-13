@@ -1,0 +1,140 @@
+# GitBrain Project Structure
+
+```
+d:/gitbrain/
+├── manage.py                    # Django management script
+├── requirements.txt             # Python dependencies
+│
+├── ai/                          # AI service module (FastAPI)
+│   ├── __init__.py
+│   ├── main.py                  # FastAPI app (port 8001)
+│   ├── cache.py                 # Caching functionality
+│   ├── llm.py                   # LLM integration
+│   ├── ollama_service.py        # Ollama service client
+│   ├── tasks.py                 # Celery tasks
+│   ├── rag/                     # Retrieval Augmented Generation
+│   │   ├── chunker.py
+│   │   ├── embedder.py
+│   │   ├── loader.py
+│   │   ├── prompt_builder.py
+│   │   ├── query_engine.py
+│   │   └── retriever.py
+│   
+│
+├── config/                      # Django project settings
+│   ├── __init__.py
+│   ├── asgi.py                  # ASGI config
+│   ├── wsgi.py                  # WSGI config
+│   ├── settings.py              # Django settings
+│   ├── urls.py                  # URL routing
+│   └── celery.py                # Celery configuration
+│
+├── core/                        # Core Django app
+│   ├── __init__.py
+│   ├── admin.py
+│   ├── apps.py
+│   ├── authentication.py
+│   ├── models.py                # Database models
+│   ├── serializers.py          # DRF serializers
+│   ├── tests.py
+│   ├── migrations/
+│   └── views/
+│       ├── __init__.py
+│       ├── chat.py
+│       ├── submit.py
+│       ├── repo_status.py
+│       └── github_webhook.py
+│
+│
+├── repos/                       # Cloned repositories storage
+│   └── ecommerce_system/
+│
+├── staticfiles/                 # Static files directory
+└── venv_linux/                  # Virtual environment
+```
+
+================================================================================
+
+# Database Schema (Models)
+
+## Repository
+| Field | Type | Description |
+|-------|------|-------------|
+| id | AutoField | Primary key |
+| user | ForeignKey(User) | Owner of the repository |
+| name | CharField(255) | Repository name |
+| github_url | URLField | GitHub URL |
+| cloned_path | TextField | Local path to cloned repo |
+| indexed | BooleanField | Whether repo is indexed |
+| status | CharField(20) | pending/indexing/ready/failed |
+| created_at | DateTimeField | Creation timestamp |
+
+## DocumentChunk
+| Field | Type | Description |
+|-------|------|-------------|
+| id | AutoField | Primary key |
+| repository | ForeignKey(Repository) | Related repository |
+| file_path | TextField | Path to source file |
+| content | TextField | Chunked content |
+| embedding | VectorField(384) | pgvector embedding |
+
+## ChatSession
+| Field | Type | Description |
+|-------|------|-------------|
+| id | AutoField | Primary key |
+| user | ForeignKey(User) | User who created session |
+| repository | ForeignKey(Repository) | Associated repository |
+| created_at | DateTimeField | Creation timestamp |
+
+## Message
+| Field | Type | Description |
+|-------|------|-------------|
+| id | AutoField | Primary key |
+| session | ForeignKey(ChatSession) | Parent chat session |
+| role | CharField(20) | user/assistant |
+| content | TextField | Message content |
+| created_at | DateTimeField | Creation timestamp |
+
+================================================================================
+
+# API Endpoints
+
+## Django Backend (Port 8000)
+
+### Authentication
+- POST /api/token/                    - Obtain JWT token (EmailTokenObtainPairView)
+- POST /api/token/refresh/            - Refresh JWT token (TokenRefreshView)
+
+### Repository Management
+- POST /api/submit-repo/              - Submit a GitHub repository for indexing
+- GET  /api/repo/<int:repo_id>/status/ - Get repository indexing status
+
+### Chat
+- POST /api/chat/create/              - Create a new chat session
+- POST /api/chat/query/               - Query the AI about a repository
+
+### Documentation
+- GET  /swagger/                      - Swagger API documentation UI
+
+### Admin
+- GET  /admin/                        - Django admin panel
+
+
+## FastAPI AI Service (Port 8001)
+
+### Health
+- GET  /                              - Health check
+
+### AI Query
+- POST /query                         - Direct AI query
+
+### Repository Operations
+- POST /index-repo                    - Index a repository (also: /index-repo/, /ai/index-repo, /ai/index-repo/)
+- POST /ask-repo                      - Ask question about repository (also: /ask-repo/, /ai/ask-repo, /ai/ask-repo/)
+- POST /ask-repo-stream               - Ask question about repository with streaming response (also: /ai/ask-repo-stream, /ai/ask-repo-stream/)
+
+### Code Analysis
+- POST /explain-file                  - Explain a file's code (also: /ai/explain-file, /ai/explain-file/)
+- POST /repo-summary                  - Get repository/file summary (also: /ai/repo-summary, /ai/repo-summary/)
+- POST /review-pr                     - Review a PR/file (also: /ai/review-pr, /ai/review-pr/)
+

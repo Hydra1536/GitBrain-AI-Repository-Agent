@@ -1,0 +1,85 @@
+import requests
+from django.http import JsonResponse
+from django_ratelimit.decorators import ratelimit
+from django.utils.decorators import method_decorator
+
+def chat(request):
+
+    question = request.POST["question"]
+    repo_id = request.POST["repo_id"]
+
+    response = requests.post(
+        "http://localhost:8001/ask-repo",
+        json={
+            "question": question,
+            "repo_id": repo_id
+        }
+    )
+
+    return JsonResponse(response.json())
+
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework.permissions import IsAuthenticated
+
+from core.models import ChatSession, Message
+from core.serializers import ChatSessionSerializer
+
+
+class CreateChatSession(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+
+        repo_id = request.data.get("repo_id")
+
+        session = ChatSession.objects.create(
+            user=request.user,
+            repository_id=repo_id
+        )
+
+        serializer = ChatSessionSerializer(session)
+
+        return Response(serializer.data)
+    
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework.permissions import IsAuthenticated
+
+
+from core.models import ChatSession, Message
+from ai.main import ask_repo_core
+
+@method_decorator(ratelimit(key='user', rate='100/h', method='POST'), name='dispatch')
+class ChatQueryView(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+
+        session_id = request.data.get("session_id")
+        question = request.data.get("question")
+
+        session = ChatSession.objects.get(id=session_id)
+
+        # Save user message
+        Message.objects.create(
+            session=session,
+            role="user",
+            content=question
+        )
+
+        # Run AI query
+        answer, _context = ask_repo_core(question, session.repository_id)
+
+        # Save assistant message
+        Message.objects.create(
+            session=session,
+            role="assistant",
+            content=answer
+        )
+
+        return Response({
+            "answer": answer
+        })

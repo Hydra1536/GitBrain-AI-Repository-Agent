@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<meta charset="UTF-8">
+<title>GitBrain</title>
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<!-- HTMX -->
+<script src="https://unpkg.com/htmx.org@1.9.10"></script>
+
+<script src="https://unpkg.com/htmx.org/dist/ext/sse.js"></script>
+<!-- CSS -->
+{% load static %}
+
+<link rel="stylesheet" href="{% static 'css/style.css' %}">
+
+</head>
+
+<body>
+
+{% include "components/navbar.html" %}
+<div id="toast" class="toast"></div>
+
+<div class="{% if request.user.is_authenticated %}app-container{% endif %}">
+    {% if request.user.is_authenticated %}
+        {% include "components/sidebar.html" %}
+    {% endif %}
+
+    <main class="main-content">
+        {% block content %}
+        {% endblock %}
+    </main>
+</div>
+<div id="loader" class="loader htmx-indicator">
+    <div class="spinner"></div>
+</div>
+<script>
+function showToast(msg){
+  const t = document.getElementById("toast");
+  t.innerText = msg;
+  t.style.display = "block";
+
+  setTimeout(()=>{t.style.display="none"},3000);
+}
+</script>
+<script>
+function copyCode(btn){
+  const code = btn.nextElementSibling.innerText;
+
+  navigator.clipboard.writeText(code);
+
+  btn.innerText="Copied!";
+  setTimeout(()=>btn.innerText="Copy",1500);
+}
+</script>
+</body>
+</html>

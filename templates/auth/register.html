@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="auth-container">
+
+    <div class="auth-card">
+
+        <h2>Create an Account</h2>
+
+        <form
+            hx-post="/register/"
+            hx-target="#register-response"
+            hx-swap="innerHTML"
+            hx-indicator="#loader"
+        >
+            {% csrf_token %}
+
+            <input
+                type="email"
+                name="email"
+                placeholder="Email"
+                required
+                class="repo-input"
+            >
+
+            <input
+                type="password"
+                name="password"
+                placeholder="Password"
+                required
+                class="repo-input"
+            >
+
+            <input
+                type="password"
+                name="confirm_password"
+                placeholder="Confirm password"
+                required
+                class="repo-input"
+            >
+
+            <button class="primary-btn">
+                Register
+            </button>
+
+        </form>
+
+        <div id="register-response"></div>
+
+        <div class="hint">Already have an account? <a href="/login/">Log in</a></div>
+
+    </div>
+
+</div>
+
+{% endblock %}

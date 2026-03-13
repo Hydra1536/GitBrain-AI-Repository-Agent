@@ -1,0 +1,9 @@
+{% for message in messages %}
+
+    {% if message.role == "user" %}
+        {% include "chat/message_user.html" %}
+    {% else %}
+        {% include "chat/message_ai.html" %}
+    {% endif %}
+
+{% endfor %}

@@ -1,0 +1,18 @@
+{% if error %}
+<div class="message ai-message">
+    <strong>Error</strong>
+    <p>{{ error }}</p>
+    {% if suggestions %}
+    <ul>
+        {% for item in suggestions %}
+        <li>{{ item }}</li>
+        {% endfor %}
+    </ul>
+    {% endif %}
+</div>
+{% else %}
+<div class="message ai-message">
+    <strong>File Explanation</strong>
+    <p>{{ explanation|linebreaksbr }}</p>
+</div>
+{% endif %}

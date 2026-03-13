@@ -1,0 +1,19 @@
+<table class="repo-table">
+
+<thead>
+<tr>
+<th>Name</th>
+<th>Status</th>
+<th>Action</th>
+</tr>
+</thead>
+
+<tbody>
+
+{% for repo in repos %}
+    {% include "dashboard/repo_row.html" %}
+{% endfor %}
+
+</tbody>
+
+</table>

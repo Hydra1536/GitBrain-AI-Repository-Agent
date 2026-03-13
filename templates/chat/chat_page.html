@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<h2>Repository: {{ repo.name }}</h2>
+
+<div
+    id="chat-window"
+    class="chat-container"
+    hx-on::after-swap="this.scrollTop = this.scrollHeight"
+>
+
+        {% for message in messages %}
+
+            {% if message.role == "user" %}
+                {% include "chat/message_user.html" %}
+            {% else %}
+                {% include "chat/message_ai.html" %}
+            {% endif %}
+
+        {% endfor %}
+
+</div>
+
+<script>
+const chatWindow = document.getElementById("chat-window");
+if (chatWindow) {
+    chatWindow.scrollTop = chatWindow.scrollHeight;
+}
+
+document.body.addEventListener("htmx:afterSwap", (evt) => {
+    const streamEl = evt.target.querySelector?.(".ai-stream");
+    if (!streamEl) return;
+
+    const streamId = streamEl.getAttribute("data-stream-id");
+    if (!streamId) return;
+
+    const all = document.querySelectorAll(`.ai-stream[data-stream-id="${streamId}"]`);
+    if (all.length <= 1) return;
+
+    // Keep the most recent stream element and remove older duplicates.
+    for (let i = 0; i < all.length - 1; i += 1) {
+        all[i].remove();
+    }
+});
+</script>
+
+
+<form
+ hx-post="/chat/send/"
+ hx-target="#chat-window"
+ hx-swap="beforeend"
+ hx-indicator="#loader"
+ class="chat-form"
+>
+{% csrf_token %}
+
+<input
+    type="hidden"
+    name="repo_id"
+    value="{{ repo.id }}"
+>
+
+<input
+    type="text"
+    name="question"
+    class="chat-input"
+    placeholder="Ask something about this repository..."
+    required
+>
+
+<button class="primary-btn">
+Send
+</button>
+
+</form>
+
+<div class="card">
+    <h3>Repository Summary</h3>
+    <form
+        hx-post="/repo/{{ repo.id }}/summary/"
+        hx-target="#repo-summary-result"
+        hx-swap="innerHTML"
+        hx-indicator="#loader"
+    >
+        {% csrf_token %}
+        <button class="primary-btn">Generate Summary</button>
+    </form>
+    <div id="repo-summary-result"></div>
+</div>
+
+<div class="card">
+    <h3>Explain a File</h3>
+    <form
+        hx-post="/repo/{{ repo.id }}/explain/"
+        hx-target="#file-explain-result"
+        hx-swap="innerHTML"
+        hx-indicator="#loader"
+    >
+        {% csrf_token %}
+        <input
+            type="text"
+            name="file_path"
+            class="repo-input"
+            placeholder="Path or filename (e.g. src/app.py or app.py)"
+            required
+        >
+        <div class="hint">Accepts repo-relative paths, absolute paths inside the repo, or just a filename.</div>
+        <button class="primary-btn">Explain File</button>
+    </form>
+    <div id="file-explain-result"></div>
+</div>
+
+{% endblock %}

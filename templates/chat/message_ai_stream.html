@@ -1,0 +1,28 @@
+<div class="message-row ai">
+
+<div class="message ai-message">
+
+<strong>GitBrain AI</strong>
+
+<div
+    id="stream-{{ stream_id }}"
+    class="ai-stream"
+    data-stream-id="{{ stream_id }}"
+    hx-ext="sse"
+    sse-connect="/chat/stream/{{ stream_id }}/"
+    sse-swap="message"
+    sse-close="close"
+    hx-swap="beforeend"
+    hx-on:sse:message="this.querySelector('.typing') && this.querySelector('.typing').remove(); this.removeAttribute('sse-connect'); this.removeAttribute('hx-ext');"
+    hx-on:sse:error="this.querySelector('.typing') && this.querySelector('.typing').remove(); this.removeAttribute('sse-connect'); this.removeAttribute('hx-ext');"
+    hx-on:sse:close="this.removeAttribute('sse-connect'); this.removeAttribute('hx-ext');"
+>
+
+<span class="typing">
+GitBrain is thinking...
+</span>
+</div>
+
+</div>
+
+</div>

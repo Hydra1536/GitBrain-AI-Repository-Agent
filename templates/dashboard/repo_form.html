@@ -1,0 +1,23 @@
+<h3>Submit Repository</h3>
+
+<form
+    hx-post="/repos/submit/"
+    hx-target="#repo-list"
+    hx-swap="afterbegin"
+    hx-indicator="#loader"
+>
+{% csrf_token %}
+
+<input
+    type="text"
+    name="github_url"
+    placeholder="Paste GitHub repository URL"
+    class="repo-input"
+    required
+>
+
+<button class="primary-btn">
+Submit
+</button>
+
+</form>

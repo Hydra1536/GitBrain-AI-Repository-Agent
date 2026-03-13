@@ -1,0 +1,15 @@
+<header class="navbar">
+
+<div class="logo">
+    <a href="/dashboard/">GitBrain</a>
+</div>
+
+<div class="nav-right">
+    {% if request.user.is_authenticated %}
+        <a href="/logout/" class="logout-btn">Logout</a>
+    {% else %}
+        <a href="/login/">Login</a>
+    {% endif %}
+</div>
+
+</header>
