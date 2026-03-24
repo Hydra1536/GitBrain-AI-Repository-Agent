@@ -13,8 +13,6 @@ Anyone can paste a GitHub URL and ask questions like:
 - \"Review this PR for bugs\"
 - \"Summarize the entire project\"
 
-![Screenshot Placeholder](screenshots/dashboard.png) *(Add your screenshots here)*
-
 ## ✨ Features
 - **Repo Cloning & Indexing**: Git clone + async chunk/embed (Celery + pgvector)
 - **AI Chat**: Streaming responses via Ollama (tinyllama) + RAG pipeline
