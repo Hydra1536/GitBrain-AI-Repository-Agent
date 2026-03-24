@@ -1,6 +1,6 @@
 import os
 from django.core.asgi import get_asgi_application
-from fastapi import FastAPI
+# from fastapi import FastAPI
 from starlette.routing import Mount
 from starlette.applications import Starlette
 

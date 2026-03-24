@@ -1,140 +1,225 @@
-# GitBrain Project Structure
+# GitBrain Project - Updated API Documentation
 
 ```
 d:/gitbrain/
-├── manage.py                    # Django management script
-├── requirements.txt             # Python dependencies
+├── .dockerignore
+├── .gitignore
+├── docker-compose.yml
+├── manage.py
+├── ngrok.exe
+├── api.txt
+├── README.md                    # ← New! Project overview
+├── TODO.md                      # ← Progress tracker
+├── requirements-ai.txt
+├── requirements-asgi.txt
+├── requirements-celery.txt
+├── requirements-django.txt      # Django + DRF deps
+├── requirements-fastapi.txt     # FastAPI + AI deps
 │
-├── ai/                          # AI service module (FastAPI)
+├── ai/                          # FastAPI AI service (port 8001)
 │   ├── __init__.py
-│   ├── main.py                  # FastAPI app (port 8001)
-│   ├── cache.py                 # Caching functionality
-│   ├── llm.py                   # LLM integration
-│   ├── ollama_service.py        # Ollama service client
+│   ├── cache.py                 # Redis cache
+│   ├── llm.py
+│   ├── main.py                  # RAG endpoints (/query, /ask-repo, etc.)
+│   ├── ollama_service.py        # Ollama streaming
+│   ├── service.py
 │   ├── tasks.py                 # Celery tasks
-│   ├── rag/                     # Retrieval Augmented Generation
-│   │   ├── chunker.py
-│   │   ├── embedder.py
-│   │   ├── loader.py
-│   │   ├── prompt_builder.py
-│   │   ├── query_engine.py
-│   │   └── retriever.py
-│   
+│   └── rag/                     # RAG pipeline (chunker, embedder, etc.)
 │
-├── config/                      # Django project settings
+├── config/                      # Django config (port 8000)
 │   ├── __init__.py
-│   ├── asgi.py                  # ASGI config
-│   ├── wsgi.py                  # WSGI config
-│   ├── settings.py              # Django settings
-│   ├── urls.py                  # URL routing
-│   └── celery.py                # Celery configuration
+│   ├── asgi.py
+│   ├── celery.py
+│   ├── settings.py              # DB, Celery, JWT
+│   ├── urls.py                  # All routes
+│   └── wsgi.py
 │
-├── core/                        # Core Django app
+├── core/                        # Main Django app
 │   ├── __init__.py
 │   ├── admin.py
 │   ├── apps.py
-│   ├── authentication.py
-│   ├── models.py                # Database models
-│   ├── serializers.py          # DRF serializers
+│   ├── authentication.py        # JWT (email)
+│   ├── jwt_auth.py
+│   ├── models.py                # Repo, Chunk (pgvector), Chat
+│   ├── serializers.py
 │   ├── tests.py
-│   ├── migrations/
-│   └── views/
-│       ├── __init__.py
-│       ├── chat.py
-│       ├── submit.py
-│       ├── repo_status.py
-│       └── github_webhook.py
+│   ├── views/                   # Auth, dashboard, repo, chat
+│   └── migrations/
 │
+├── docker/                      # Docker configs
+│   ├── django/Dockerfile
+│   ├── fastapi/Dockerfile
+│   ├── celery/Dockerfile
+│   └── nginx/nginx.conf         # Proxy /api & /ai
 │
-├── repos/                       # Cloned repositories storage
-│   └── ecommerce_system/
-│
-├── staticfiles/                 # Static files directory
-└── venv_linux/                  # Virtual environment
+├── repos/                       # Cloned GitHub repos
+├── static/                      # Tailwind CSS/JS
+├── staticfiles/                 # Collected static
+├── templates/                   # HTMX templates (chat stream)
+└── venv_linux/                  # Python venv (Linux; Windows: venv/)
+```
+
+
+## Run Commands
+```
+# Django (port 8000)
+uvicorn config.asgi:application --reload --port 8000
+
+# FastAPI AI (port 8001)
+uvicorn ai.main:app --reload --port 8001
+
+# Celery worker
+celery -A config worker --loglevel=info
+
+# Ngrok (optional)
+ngrok http 8001  # or 8000
 ```
 
 ================================================================================
 
-# Database Schema (Models)
+## Database Schema (PostgreSQL + pgvector)
+Unchanged from previous.
 
-## Repository
+### Repository
 | Field | Type | Description |
 |-------|------|-------------|
 | id | AutoField | Primary key |
-| user | ForeignKey(User) | Owner of the repository |
-| name | CharField(255) | Repository name |
+| user | ForeignKey(User) | Owner |
+| name | CharField(255) | Repo name |
 | github_url | URLField | GitHub URL |
-| cloned_path | TextField | Local path to cloned repo |
-| indexed | BooleanField | Whether repo is indexed |
+| cloned_path | TextField | Local path (repos/) |
+| indexed | BooleanField | RAG indexed? |
 | status | CharField(20) | pending/indexing/ready/failed |
-| created_at | DateTimeField | Creation timestamp |
+| created_at | DateTimeField | Timestamp |
 
-## DocumentChunk
+### DocumentChunk
 | Field | Type | Description |
 |-------|------|-------------|
 | id | AutoField | Primary key |
-| repository | ForeignKey(Repository) | Related repository |
-| file_path | TextField | Path to source file |
-| content | TextField | Chunked content |
+| repository | ForeignKey(Repository) | Repo |
+| file_path | TextField | Source file path |
+| content | TextField | Chunk text |
 | embedding | VectorField(384) | pgvector embedding |
 
-## ChatSession
-| Field | Type | Description |
-|-------|------|-------------|
-| id | AutoField | Primary key |
-| user | ForeignKey(User) | User who created session |
-| repository | ForeignKey(Repository) | Associated repository |
-| created_at | DateTimeField | Creation timestamp |
-
-## Message
-| Field | Type | Description |
-|-------|------|-------------|
-| id | AutoField | Primary key |
-| session | ForeignKey(ChatSession) | Parent chat session |
-| role | CharField(20) | user/assistant |
-| content | TextField | Message content |
-| created_at | DateTimeField | Creation timestamp |
+### ChatSession & Message
+Unchanged.
 
 ================================================================================
 
-# API Endpoints
+## New Features
+- **Ollama Integration**: Local LLM streaming via ai/ollama_service.py.
+- **Chat Streaming**: SSE in core/views/chat_stream.py + templates/chat/message_ai_stream.html.
+- **Celery Async Indexing**: ai/tasks.py for background repo indexing.
+- **GitHub Webhook**: core/views/github_webhook.py for repo updates.
+- **RAG Pipeline**: Full (load → chunk → embed → retrieve → prompt → LLM).
+- **Caching**: Redis/memory for query answers.
+- **Swagger**: /swagger/ on Django.
 
-## Django Backend (Port 8000)
+## API Endpoints
 
-### Authentication
-- POST /api/token/                    - Obtain JWT token (EmailTokenObtainPairView)
-- POST /api/token/refresh/            - Refresh JWT token (TokenRefreshView)
+### Django Backend (http://localhost:8000)
 
-### Repository Management
-- POST /api/submit-repo/              - Submit a GitHub repository for indexing
-- GET  /api/repo/<int:repo_id>/status/ - Get repository indexing status
+#### HTML Views (HTMX)
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/` `/login/` | Login page |
+| GET | `/register/` | Register |
+| POST | `/logout/` | Logout |
+| GET | `/dashboard/` | Dashboard |
+| GET | `/submit/` | Submit repo page |
+| GET | `/repos/list/` | Repo list |
+| POST | `/repos/submit/` | Submit repo form |
+| GET | `/repos/<int:repo_id>/status/` | Repo status row |
+| GET | `/repo/<int:repo_id>/chat/` | Chat page |
+| GET | `/repo/<int:repo_id>/summary/` | Repo summary |
+| GET | `/repo/<int:repo_id>/explain/` | Explain file |
+| POST | `/chat/send/` | Send chat |
+| POST | `/chat/query/` | Chat query |
+| GET | `/chat/stream/<uuid:stream_id>/` | Streaming response |
+| GET | `/chats/` | Chat list |
+| GET | `/admin/` | Admin panel |
 
-### Chat
-- POST /api/chat/create/              - Create a new chat session
-- POST /api/chat/query/               - Query the AI about a repository
+#### DRF APIs
+| Method | Path | Description |
+|--------|------|-------------|
+| POST | `/api/token/` | JWT login (email/password) |
+| POST | `/api/token/refresh/` | Refresh token |
+| POST | `/api/submit-repo/` | Submit GitHub repo (async index) |
+| POST | `/api/chat/create/` | Create chat session |
+| POST | `/api/chat/query/` | Query chat (session_id, question) |
+| GET | `/api/repo/<int:repo_id>/status/` | Repo status JSON |
+| GET | `/swagger/` | Swagger UI |
 
-### Documentation
-- GET  /swagger/                      - Swagger API documentation UI
+### FastAPI AI Service (http://localhost:8001)
+Direct RAG/LLM endpoints (aliases included).
 
-### Admin
-- GET  /admin/                        - Django admin panel
+| Method | Path | Description | Body |
+|--------|------|-------------|------|
+| GET | `/` | Health | - |
+| POST | `/query` | General query | {question: str} |
+| POST | `/index-repo` `/ai/index-repo` etc. | Index repo chunks | {repo_id: int} |
+| POST | `/ask-repo` `/ai/ask-repo` etc. | Ask repo (cached) | {repo_id: int, question: str} |
+| POST | `/ask-repo-stream` `/ai/ask-repo-stream` etc. | Streaming ask | {repo_id: int, question: str} |
+| POST | `/explain-file` `/ai/explain-file` etc. | Explain code file | {file_path: str} |
+| POST | `/repo-summary` `/ai/repo-summary` etc. | File summary | {file_path: str} |
+| POST | `/review-pr` `/ai/review-pr` etc. | PR code review | {file_path: str} |
 
+Updated based on current project files and open tabs as of now.
 
-## FastAPI AI Service (Port 8001)
+## Deployment Stuffs
 
-### Health
-- GET  /                              - Health check
+### Docker (Recommended)
+```bash
+docker compose up --build -d
+```
+- Access: http://localhost (nginx:80 proxies /api/ -> django:8000, /ai/ -> fastapi:8001)
+- Django Admin: http://localhost/14m9n/
+- Swagger API Docs: http://localhost/swagger/
+- RabbitMQ Management: http://localhost:15672 (user: app, pass: app)
+- Postgres DB: localhost:5432 (postgres/12345/gitbrain_db)
 
-### AI Query
-- POST /query                         - Direct AI query
+### Exposed Ports & Services
+| Service | Internal Port | External Port | Purpose |
+|---------|---------------|---------------|---------|
+| nginx | 80 | 80 | Reverse proxy |
+| django | 8000 | 8000 | Frontend, DRF APIs, Auth |
+| fastapi | 8001 | 8001 | AI/RAG/LLM endpoints |
+| postgres (pgvector) | 5432 | 5432 | Database & embeddings |
+| redis | 6379 | 6379 | Session cache |
+| rabbitmq | 5672 (AMQP), 15672 (mgmt) | 5672, 15672 | Celery message broker |
 
-### Repository Operations
-- POST /index-repo                    - Index a repository (also: /index-repo/, /ai/index-repo, /ai/index-repo/)
-- POST /ask-repo                      - Ask question about repository (also: /ask-repo/, /ai/ask-repo, /ai/ask-repo/)
-- POST /ask-repo-stream               - Ask question about repository with streaming response (also: /ai/ask-repo-stream, /ai/ask-repo-stream/)
+### Key Environment Variables
+```
+POSTGRES_DB=gitbrain_db    POSTGRES_USER=postgres    POSTGRES_PASSWORD=12345
+CELERY_BROKER_URL=amqp://app:app@rabbitmq:5672//
+OLLAMA_URL=http://host.docker.internal:11434/api/generate    OLLAMA_MODEL=tinyllama
+GOOGLE_CLIENT_ID=...    GOOGLE_CLIENT_SECRET=...    GOOGLE_REDIRECT_URI=http://localhost:8000/auth/google/callback/
+FASTAPI_URL=http://fastapi:8001
+```
+- Create `.env` for production secrets.
+- Run Ollama on host: `ollama serve` & `ollama pull tinyllama`
 
-### Code Analysis
-- POST /explain-file                  - Explain a file's code (also: /ai/explain-file, /ai/explain-file/)
-- POST /repo-summary                  - Get repository/file summary (also: /ai/repo-summary, /ai/repo-summary/)
-- POST /review-pr                     - Review a PR/file (also: /ai/review-pr, /ai/review-pr/)
+### Volumes (Persistent)
+- `postgres_data:/var/lib/postgresql/data`
+- `./:/app` (code), `./static:/staticfiles`
+
+### Local Development (No Docker)
+1. Postgres + pgvector extension.
+2. Redis, RabbitMQ (or Docker).
+3. Linux venv: `uv pip install -r requirements-django.txt`
+4. `uvicorn config.asgi:application --reload --port 8000`
+5. New venv ai: `uv pip install -r requirements-fastapi.txt`
+6. `uvicorn ai.main:app --reload --port 8001`
+7. `celery -A config worker --loglevel=info`
+8. Migrate: `python manage.py migrate`
+
+### Production Notes
+- DEBUG=False in settings.py
+- Gunicorn (Django): `gunicorn config.wsgi`
+- Uvicorn workers (FastAPI).
+- HTTPS via Nginx/Let's Encrypt.
+- Scale Celery workers.
+- Backup postgres_data.
+
+Updated based on current project files and open tabs as of now.
 

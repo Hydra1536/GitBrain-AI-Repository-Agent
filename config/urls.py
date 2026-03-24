@@ -29,7 +29,14 @@ from core.views.submit import SubmitRepoView, submit_repo_page
 from core.views.repo_status import repo_status, RepoStatusAPIView
 from core.views.dashboard import dashboard
 from core.views.chat_list import chat_list
-from core.views.auth import login_page, logout, register_page
+from core.views.auth import (
+    login_page,
+    logout,
+    register_page,
+    google_register,
+    google_oauth_start,
+    google_oauth_callback,
+)
 from core.views.repo_list import repo_list
 from core.views.repo_submit import submit_repo
 from core.views.chat_page import chat_page
@@ -49,10 +56,13 @@ schema_view = get_schema_view(
 
 
 urlpatterns = [
-    path("admin/", admin.site.urls),
+    path("14m9n/", admin.site.urls),
     path("", login_page),
     path("login/", login_page),
     path("register/", register_page),
+    path("register/google/", google_register),
+    path("auth/google/", google_oauth_start),
+    path("auth/google/callback/", google_oauth_callback),
     path("logout/", logout),
     path("dashboard/", dashboard),
     path("submit/", submit_repo_page),

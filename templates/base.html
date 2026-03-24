@@ -10,7 +10,7 @@
 <!-- HTMX -->
 <script src="https://unpkg.com/htmx.org@1.9.10"></script>
 
-<script src="https://unpkg.com/htmx.org/dist/ext/sse.js"></script>
+<script src="https://unpkg.com/htmx.org/dist/ext/sse.js"></script> 
 <!-- CSS -->
 {% load static %}
 
@@ -23,8 +23,8 @@
 {% include "components/navbar.html" %}
 <div id="toast" class="toast"></div>
 
-<div class="{% if request.user.is_authenticated %}app-container{% endif %}">
-    {% if request.user.is_authenticated %}
+<div class="{% if request.user.is_authenticated and request.path != '/login/' and request.path != '/register/' and request.path != '/' %}app-container{% endif %}">
+    {% if request.user.is_authenticated and request.path != '/login/' and request.path != '/register/' and request.path != '/' %}
         {% include "components/sidebar.html" %}
     {% endif %}
 

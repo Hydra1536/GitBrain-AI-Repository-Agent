@@ -4,12 +4,12 @@ from django.shortcuts import render, get_object_or_404
 
 from core.jwt_auth import jwt_required
 from core.models import Repository
-from ai.main import ask_repo_core
 from ai.llm import generate_answer
 
 
 @jwt_required
 def repo_summary(request, repo_id):
+    from ai.service import ask_repo_core
     repo = get_object_or_404(Repository, id=repo_id, user=request.user)
 
     summary, _context = ask_repo_core(

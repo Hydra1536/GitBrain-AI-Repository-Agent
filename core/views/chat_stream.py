@@ -1,5 +1,6 @@
 import asyncio
 import httpx
+import os
 from asgiref.sync import sync_to_async
 from django.http import StreamingHttpResponse
 from django.core.cache import cache
@@ -56,6 +57,7 @@ async def chat_stream(request, stream_id):
     question = stream.get("question")
     repo_id = stream.get("repo_id")
     session_id = stream.get("session_id")
+    fastapi_url = os.getenv("FASTAPI_URL", "http://127.0.0.1:8001").rstrip("/")
 
     async def event_stream():
         full_answer = []
@@ -71,7 +73,7 @@ async def chat_stream(request, stream_id):
                     try:
                         async with client.stream(
                             "POST",
-                            "http://127.0.0.1:8001/ask-repo-stream",
+                            f"{fastapi_url}/ask-repo-stream",
                             json={
                                 "repo_id": repo_id,
                                 "question": question

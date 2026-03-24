@@ -1,12 +1,12 @@
 import json
+import os
 import requests
 
 class OllamaService:
 
     def __init__(self, model="tinyllama"):
-        # We store the URL here as an instance variable
-        self.url = "http://localhost:11434/api/generate"
-        self.model = model
+        self.url = os.getenv("OLLAMA_URL", "http://localhost:11434/api/generate")
+        self.model = os.getenv("OLLAMA_MODEL", model)
 
     def generate(self, prompt):
         response = requests.post(
@@ -15,7 +15,8 @@ class OllamaService:
                 "model": self.model,
                 "prompt": prompt,
                 "stream": False
-            }
+            },
+            timeout=60
         )
 
         if response.status_code != 200:
@@ -34,7 +35,8 @@ class OllamaService:
                 "prompt": prompt,
                 "stream": True
             },
-            stream=True
+            stream=True,
+            timeout=60
         )
 
         if response.status_code != 200:

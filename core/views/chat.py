@@ -49,14 +49,13 @@ from rest_framework.permissions import IsAuthenticated
 
 
 from core.models import ChatSession, Message
-from ai.main import ask_repo_core
-
 @method_decorator(ratelimit(key='user', rate='100/h', method='POST'), name='dispatch')
 class ChatQueryView(APIView):
 
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
+        from ai.service import ask_repo_core
 
         session_id = request.data.get("session_id")
         question = request.data.get("question")

@@ -1,6 +1,6 @@
 from celery import shared_task
+import os
 import requests
-
 
 from core.models import Repository
 
@@ -13,8 +13,9 @@ def index_repo_task(repo_id):
     repo.save()
 
     try:
+        fastapi_url = os.getenv("FASTAPI_URL", "http://fastapi:8001")
         response = requests.post(
-            "http://127.0.0.1:8001/ai/index-repo",
+            f"{fastapi_url}/ai/index-repo",
             json={"repo_id": repo_id},
             timeout=300
         )

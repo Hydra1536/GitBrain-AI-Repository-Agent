@@ -1,11 +1,11 @@
 <header class="navbar">
 
 <div class="logo">
-    <a href="/dashboard/">GitBrain</a>
+    <a href="{% if request.user.is_authenticated %}/dashboard/{% else %}/login/{% endif %}">GitBrain</a>
 </div>
 
 <div class="nav-right">
-    {% if request.user.is_authenticated %}
+    {% if request.user.is_authenticated and request.path != '/login/' and request.path != '/register/' and request.path != '/' %}
         <a href="/logout/" class="logout-btn">Logout</a>
     {% else %}
         <a href="/login/">Login</a>

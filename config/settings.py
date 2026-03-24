@@ -14,20 +14,42 @@ from pathlib import Path
 from datetime import timedelta
 import os
 
+from dotenv import load_dotenv
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Load environment variables from .env at project root
+load_dotenv(BASE_DIR / ".env")
 
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
 
+def _env(name: str, default: str = "") -> str:
+    value = os.getenv(name)
+    if value is None:
+        return default
+    value = str(value).strip()
+    return value if value else default
+
+
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = "django-insecure-u!waanho1+58dk+y2y)biuf$nri7y=2z)3)u+bq)d2=w09f821"
+SECRET_KEY = _env("SECRET_KEY")
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = _env("DEBUG").lower() in {"1", "true", "yes", "on"}
 
-ALLOWED_HOSTS = ['.ngrok-free.dev', '127.0.0.1', 'localhost']
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in _env("ALLOWED_HOSTS").split(",")
+    if host.strip()
+]
+
+
+GOOGLE_CLIENT_ID = _env("GOOGLE_CLIENT_ID")
+GOOGLE_CLIENT_SECRET = _env("GOOGLE_CLIENT_SECRET")
+GOOGLE_REDIRECT_URI = _env("GOOGLE_REDIRECT_URI")
 
 # Application definition
 
@@ -79,11 +101,11 @@ WSGI_APPLICATION = "config.wsgi.application"
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
-        'NAME': 'gitbrain_db',
-        'USER': 'postgres',
-        'PASSWORD': '12345',
-        'HOST': 'localhost',
-        'PORT': '5432',
+        'NAME': _env('POSTGRES_DB'),
+        'USER': _env('POSTGRES_USER'),
+        'PASSWORD': _env('POSTGRES_PASSWORD'),
+        'HOST': _env('POSTGRES_HOST'),
+        'PORT': _env('POSTGRES_PORT'),
     }
 }
 
@@ -139,10 +161,15 @@ REST_FRAMEWORK = {
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(hours=1),
 }
-# settings.py
+# App config
 RATELIMIT_USE_CACHE = "default"
 
-REDIS_URL = os.getenv("REDIS_URL")
+# Optional globals (used in ai/)
+OLLAMA_URL = _env("OLLAMA_URL")
+OLLAMA_MODEL = _env("OLLAMA_MODEL")
+FASTAPI_URL = _env("FASTAPI_URL")
+
+REDIS_URL = _env("REDIS_URL")
 if REDIS_URL:
     CACHES = {
         "default": {
@@ -161,12 +188,10 @@ else:
         }
     }
 
-CELERY_BROKER_URL = os.getenv("CELERY_BROKER_URL", "amqp://guest:guest@localhost:5672//")
+CELERY_BROKER_URL = _env("CELERY_BROKER_URL")
 CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TASK_SERIALIZER = "json"
-CELERY_TASK_ALWAYS_EAGER = os.getenv(
-    "CELERY_ALWAYS_EAGER",
-    "1" if DEBUG else "0",
-) == "1"
+CELERY_ALWAYS_EAGER = _env("CELERY_ALWAYS_EAGER")
+CELERY_TASK_ALWAYS_EAGER = CELERY_ALWAYS_EAGER == "1"
 CELERY_TASK_EAGER_PROPAGATES = CELERY_TASK_ALWAYS_EAGER
 

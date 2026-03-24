@@ -4,22 +4,20 @@
 #. ./venv_linux/bin/activate
 #Get-ChildItem -Recurse -File | Where-Object { $_.FullName -notmatch "venv|staticfiles|repos|migrations|__pycache__" } | Format-Table FullName
 #ngrok http 8001
+#celery -A config worker --loglevel=info
 import os
 from pathlib import Path
 
-import django
 from fastapi import FastAPI, HTTPException, Body
 from typing import Optional
 from pydantic import BaseModel
-
-os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
-django.setup()
 
 from ai.rag.chunker import chunk_text
 from ai.rag.embedder import create_embedding
 from ai.rag.loader import load_repo_files
 from ai.rag.prompt_builder import build_prompt
 from .llm import generate_answer
+from ai.service import ask_repo_core
 
 from core.models import DocumentChunk, Repository
 from fastapi.responses import StreamingResponse
@@ -130,28 +128,6 @@ def ask_repo(data: AskRepoRequest):
         "context_used": context[:500]
     }
 
-
-def ask_repo_core(question, repo_id):
-
-    normalized_question = " ".join(question.split()).lower()
-    cache_key = f"repo:{repo_id}:q:{normalized_question}"
-
-    cached = get_cached_answer(cache_key)
-
-    if cached:
-        if isinstance(cached, dict):
-            return cached.get("answer"), cached.get("context", "")
-        return cached, ""
-
-    context = retrieve_context(question, repo_id)
-
-    prompt = build_prompt(question, context)
-
-    answer = generate_answer(prompt)
-
-    set_cached_answer(cache_key, {"answer": answer, "context": context})
-
-    return answer, context
 
 def _resolve_file_path(file_path: str) -> Path:
     path = Path(file_path)

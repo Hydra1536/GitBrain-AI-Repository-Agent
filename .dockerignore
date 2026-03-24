@@ -1,0 +1,37 @@
+# Python
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+
+# Virtual environments
+venv
+venv_linux
+
+# Git
+.git
+.gitignore
+
+# Repo clones
+repos/
+
+# Static build
+staticfiles/
+
+# Logs
+*.log
+
+# Node stuff if any
+node_modules/
+
+# OS
+.DS_Store
+Thumbs.db
+venv
+.env
+.git
+.gitignore
+node_modules
+*.log
+data
+models

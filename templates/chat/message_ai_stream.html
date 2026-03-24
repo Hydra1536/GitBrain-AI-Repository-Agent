@@ -13,7 +13,7 @@
     sse-swap="message"
     sse-close="close"
     hx-swap="beforeend"
-    hx-on:sse:message="this.querySelector('.typing') && this.querySelector('.typing').remove(); this.removeAttribute('sse-connect'); this.removeAttribute('hx-ext');"
+    hx-on:sse:message="this.querySelector('.typing') && this.querySelector('.typing').remove(); this.removeAttribute('sse-connect'); this.removeAttribute('hx-ext'); if (!window.__gbStreamReload) { window.__gbStreamReload = true; setTimeout(() => window.location.reload(), 200); }"
     hx-on:sse:error="this.querySelector('.typing') && this.querySelector('.typing').remove(); this.removeAttribute('sse-connect'); this.removeAttribute('hx-ext');"
     hx-on:sse:close="this.removeAttribute('sse-connect'); this.removeAttribute('hx-ext');"
 >
