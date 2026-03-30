@@ -1,147 +1,233 @@
-# GitBrain 🧠💻
+# GitBrain
 
-[![Docker](https://img.shields.io/badge/Docker-Compose-blue)](https://docs.docker.com/compose/)
-[![Django](https://img.shields.io/badge/Django-5.x-green)](https://www.djangoproject.com/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.135-yellow)](https://fastapi.tiangolo.com/)
-[![Ollama](https://img.shields.io/badge/Ollama-Local_LLM-orange)](https://ollama.com/)
+GitBrain is an AI-powered GitHub repository analyzer. It clones public repositories, indexes their code, and lets you chat with the project using a retrieval-augmented generation (RAG) pipeline powered by local Ollama.
 
-**GitBrain** is an AI-powered GitHub repository analyzer. Clone any public GitHub repo, chat with it using RAG (Retrieval-Augmented Generation) powered by local Ollama LLM, get code explanations, summaries, PR reviews, and more – all in a sleek web UI.
+Use cases:
+- Explain how a function or module works
+- Summarize a repository
+- Review code for bugs or risks
+- Ask questions about indexed source code
 
-Anyone can paste a GitHub URL and ask questions like:
-- \"Explain how authentication works in this repo\"
-- \"What does main.py do?\"
-- \"Review this PR for bugs\"
-- \"Summarize the entire project\"
+## Features
+- Repo cloning and indexing
+- RAG-based chat over repository code
+- Streaming AI responses
+- File explanation and repository summary tools
+- Django web UI with HTMX-style interactions
+- FastAPI AI service with interactive API docs
+- Docker-based local and production-friendly setup
+- Authentication with email/password and Google OAuth
+- GitHub webhook support for repository updates
 
-## ✨ Features
-- **Repo Cloning & Indexing**: Git clone + async chunk/embed (Celery + pgvector)
-- **AI Chat**: Streaming responses via Ollama (tinyllama) + RAG pipeline
-- **Code Tools**: Explain files, repo summaries, PR reviews
-- **Full-Stack UI**: HTMX/Tailwind + Django templates (real-time chat streaming)
-- **APIs**: DRF (Django) + FastAPI (AI service) + Swagger docs
-- **Production-Ready**: Docker Compose (nginx, postgres, redis, rabbitmq)
-- **Auth**: Email/password + Google OAuth + JWT
-- **GitHub Webhook**: Auto-reindex on repo updates
+## Tech Stack
 
-## 🚀 Quick Start (Docker - 2 minutes)
+| Stack | Contribution |
+|---|---|
+| Django | Main web application, authentication, dashboard, repo management, and template-driven UI |
+| Django REST Framework | REST endpoints for repository submission, chat flows, and status APIs |
+| SimpleJWT | Token-based API authentication |
+| drf-yasg | Swagger documentation for Django APIs |
+| FastAPI | AI service layer for repo Q&A, file explanation, summaries, and streaming responses |
+| PostgreSQL + pgvector | Stores repository data, chat data, and vector embeddings for semantic retrieval |
+| Celery | Handles background jobs such as repository indexing and embedding generation |
+| RabbitMQ | Celery broker for asynchronous task delivery |
+| Redis | Caching layer for AI responses and fast repeated queries |
+| Ollama | Local LLM runtime used to generate answers and explanations |
+| Nginx | Reverse proxy for routing requests between Django and FastAPI |
+| Docker / Docker Compose | Local development and deployment orchestration |
+| HTMX / Custom CSS | Dynamic UI updates and styling for the dashboard and chat views |
 
-1. **Prerequisites**:
-   ```
-   docker compose up --build -d
-   ```
-   *Run Ollama on host*: `ollama serve && ollama pull tinyllama`
+## System Workflow
 
-2. **Access**:
-   | URL | Description |
-   |-----|-------------|
-   | http://localhost | Dashboard/Login |
-   | http://localhost/swagger/ | API Docs |
-   | http://localhost/14m9n/ | Django Admin |
+```mermaid
+flowchart TD
+    U[User Browser] --> N[Nginx Reverse Proxy]
+    N --> D[Django App :8000]
+    N --> F[FastAPI AI Service :8001]
 
-3. **Usage**:
-   - Register/Login
-   - Submit GitHub repo URL → Auto-index
-   - Chat! `/repo/1/chat/`
+    D --> P[(PostgreSQL + pgvector)]
+    D --> R[RabbitMQ]
+    D --> C[Redis]
 
-## 🛠️ Local Development
+    R --> W[Celery Worker]
+    W --> AI[Index Repository Files]
+    AI --> P
 
-### 1. Database & Services
+    F --> P
+    F --> C
+    F --> O[Ollama LLM]
+
+    U -->|Submit repo / ask question| D
+    D -->|Trigger indexing| R
+    D -->|Chat / summary / explain| F
+    F -->|Retrieve context| P
+    F -->|Generate answer| O
+    F -->|Cache response| C
+```
+
+### Workflow Summary
+1. The user submits a GitHub repository or asks a question from the web UI.
+2. Django receives the request and stores or updates repository records.
+3. Celery processes cloning, chunking, and embedding in the background.
+4. PostgreSQL stores repository metadata and vectorized code chunks.
+5. FastAPI retrieves relevant chunks, builds the prompt, and sends it to Ollama.
+6. Redis caches repeated AI responses for faster follow-up queries.
+7. The final answer is streamed back to the browser.
+
+## API Design
+
+This project exposes two internal API surfaces: Django (app + REST) and FastAPI (AI service). They communicate over HTTP using `FASTAPI_URL`.
+
+| Layer | Base URL | Purpose | Example Routes |
+|---|---|---|---|
+| Django REST | `http://localhost:8000` | Auth, repo management, chat sessions, and status APIs | `POST /api/token/`, `POST /api/submit-repo/`, `POST /api/chat/query/`, `GET /api/repo/{id}/status/` |
+| FastAPI AI | `http://localhost:8001` | AI inference, repo indexing, and streaming answers | `POST /ask-repo`, `POST /ask-repo-stream`, `POST /index-repo`, `POST /explain-file`, `POST /repo-summary` |
+
+## API Workflow
+
+```mermaid
+sequenceDiagram
+    participant U as User/Browser
+    participant DJ as Django (REST + UI)
+    participant CE as Celery Worker
+    participant FA as FastAPI AI
+    participant DB as Postgres + pgvector
+    participant RD as Redis
+    participant OL as Ollama API
+
+    U->>DJ: Submit repo URL
+    DJ->>DB: Save repo metadata
+    DJ->>CE: Enqueue indexing task
+    CE->>FA: POST /index-repo
+    FA->>DB: Store chunks + embeddings
+
+    U->>DJ: Ask question
+    DJ->>FA: POST /ask-repo or /ask-repo-stream
+    FA->>DB: Retrieve relevant chunks
+    FA->>OL: Generate answer
+    FA->>RD: Cache response
+    FA-->>DJ: Stream answer
+    DJ-->>U: Send response
+```
+
+## External APIs And Integrations
+
+External services are called by Django or FastAPI and then surfaced through internal endpoints or background tasks.
+
+| External API | Where It Is Used | Integration Path |
+|---|---|---|
+| GitHub Webhook | Repo updates | GitHub -> Django webhook -> Celery/FastAPI reindex |
+| GitHub Clone | Repo ingestion | Django/Celery clones to `./repos/` |
+| Google OAuth | User login | Browser -> Django OAuth endpoints -> JWT/session |
+| Ollama HTTP API | LLM inference | FastAPI -> `OLLAMA_URL` |
+
+## API Documentation
+
+- Django Swagger UI: `http://localhost/swagger/`
+- FastAPI docs: `http://localhost:8001/docs/`
+
+## Quick Start
+
+### Docker
 ```bash
-# Docker (optional, for DB/Redis/RabbitMQ)
+docker compose up --build -d
+```
+
+If you use Ollama on the host machine, start it separately:
+```bash
+ollama serve
+ollama pull tinyllama
+```
+
+### Access URLs
+
+| URL | Description |
+|---|---|
+| `http://localhost` | Main application |
+| `http://localhost/swagger/` | Django API docs |
+| `http://localhost:8001/docs/` | FastAPI documentation |
+| `http://localhost/14m9n/` | Django admin |
+
+## Local Development
+
+### 1. Start supporting services
+```bash
 docker compose up postgres redis rabbitmq -d
 ```
 
-### 2. Django Backend
+### 2. Run Django
 ```bash
 cd d:/gitbrain
-# Linux/Mac: source venv_linux/bin/activate
-# Windows: venv\Scripts\activate
+# Windows:
+venv\Scripts\activate
+# Linux/macOS:
+# source venv_linux/bin/activate
+
 uv pip install -r requirements-django.txt
 python manage.py migrate
 python manage.py createsuperuser
 uvicorn config.asgi:application --reload --port 8000
 ```
 
-### 3. FastAPI AI
+### 3. Run FastAPI
 ```bash
 uv pip install -r requirements-fastapi.txt
 uvicorn ai.main:app --reload --port 8001
 ```
 
-### 4. Celery Worker
+### 4. Run Celery
 ```bash
 celery -A config worker --loglevel=info
 ```
 
-### 5. Ollama (Local LLM)
+### 5. Run Ollama
 ```bash
 ollama serve
-ollama pull tinyllama  # Or llama3.2, etc.
+ollama pull tinyllama
 ```
 
-## 🏗️ Architecture
+## Project Structure
 
-```
-User (Browser) --> nginx:80
-                  ├── /api/ --> django:8000 (DRF + HTMX UI)
-                  └── /ai/  --> fastapi:8001 (RAG/LLM)
-
-Django <--> Postgres (pgvector embeddings dim=384)
-      <--> Celery (RabbitMQ broker)
-           --> ai/tasks.py (indexing)
-
-FastAPI <--> Postgres (query chunks)
-        <--> Redis (answer cache)
-        <--> Ollama:11434 (tinyllama streaming)
-```
-
-**Data Flow** (RAG):
-```
-GitHub URL → Clone (repos/) → Celery chunk/embed → pgvector
-Question → Retrieve top-k chunks → Ollama prompt → Stream answer
-```
-
-## 📚 API Documentation
-See detailed [api.txt](./api.txt) for:
-- Full endpoint lists (Django HTML/DRF + FastAPI)
-- DB schema (Repository, DocumentChunk, ChatSession)
-- Deployment guide
-
-**Swagger**: http://localhost/swagger/
-
-## 🔧 Configuration
-- `.env` for secrets (POSTGRES_*, GOOGLE_*, OLLAMA_*)
-- `config/settings.py`: DEBUG, JWT, Celery, Redis
-- Nginx: [docker/nginx/nginx.conf](./docker/nginx/nginx.conf)
-
-## 📁 Project Structure
-```
+```text
 d:/gitbrain/
-├── api.txt          # API docs ← Updated!
-├── README.md        # This file
-├── docker-compose.yml
-├── docker/          # Dockerfiles
-├── ai/              # FastAPI + RAG
-├── config/          # Django settings
-├── core/            # Models, views, serializers
-├── templates/       # HTMX UI
-├── static/          # CSS/JS (Tailwind)
-└── requirements-*.txt
+|-- .github/               # GitHub workflows and repository automation
+|-- .env                   # Local environment configuration
+|-- .env.example           # Example environment configuration
+|-- ai/                    # FastAPI service, RAG pipeline, cache, and Ollama integration
+|   `-- rag/               # Chunking, embedding, retrieval, prompt building, and loading
+|-- config/                # Django and Celery configuration
+|-- core/                  # Models, serializers, auth, views, tests, and migrations
+|   `-- views/             # Dashboard, chat, repo, auth, and webhook views
+|-- docker/                # Dockerfiles and Nginx configuration
+|-- repos/                 # Cloned repositories and indexed source code
+|-- static/                # Project CSS and frontend assets
+|-- staticfiles/           # Collected static assets
+|-- templates/             # Django templates for auth, dashboard, and chat UI
+|-- docker-compose.yml     # Local multi-service setup
+|-- docker-compose.prod.yml # Production-oriented compose file
+|-- manage.py              # Django management entry point
+|-- api.txt                 # API and system reference notes
+|-- requirements-*.txt      # Dependency groups by service
+`-- README.md               # Project overview and setup guide
 ```
 
-## 🤝 Contributing
-1. Fork & PR
-2. `pre-commit install` (if setup)
-3. Test: `python manage.py test`
-4. Docker build/test
+## Configuration Notes
 
-## ⚠️ Notes
-- **Ollama Required**: Host machine (host.docker.internal:11434)
-- **pgvector**: Postgres extension for embeddings
-- **Repos Storage**: `./repos/` – grows with cloned projects
-- **Windows**: Use WSL2 for Docker/Linux venvs
+- `.env` contains secrets and service configuration.
+- `config/settings.py` controls Django, JWT, Celery, Redis, and database settings.
+- `docker/nginx/nginx.conf` defines reverse proxy routing.
+- The repository clones are stored in `./repos/`.
 
----
+## Contributing
 
-**Built with ❤️ for developers who love AI + Code**
+1. Fork the repository
+2. Create a feature branch
+3. Run the relevant tests
+4. Submit a pull request
 
+## Notes
+
+- Ollama must be reachable from the app runtime.
+- PostgreSQL uses the `pgvector` extension for embeddings.
+- `staticfiles/` is generated output from static collection.
+- Large cloned repositories will grow the `repos/` directory over time.
