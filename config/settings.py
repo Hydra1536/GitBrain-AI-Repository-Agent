@@ -34,6 +34,14 @@ def _env(name: str, default: str = "") -> str:
     return value if value else default
 
 
+def _csv_env(name: str, default: str = "") -> list[str]:
+    return [
+        item.strip()
+        for item in _env(name, default).split(",")
+        if item.strip()
+    ]
+
+
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = _env("SECRET_KEY")
 
@@ -41,10 +49,22 @@ SECRET_KEY = _env("SECRET_KEY")
 DEBUG = _env("DEBUG").lower() in {"1", "true", "yes", "on"}
 
 ALLOWED_HOSTS = [
-    host.strip()
-    for host in _env("ALLOWED_HOSTS").split(",")
-    if host.strip()
+    host
+    for host in _csv_env("ALLOWED_HOSTS")
 ]
+
+
+def _default_csrf_trusted_origins() -> list[str]:
+    origins: list[str] = []
+    for host in ALLOWED_HOSTS:
+        if host.startswith("."):
+            origins.append(f"https://*{host}")
+        elif host not in {"localhost", "127.0.0.1"}:
+            origins.append(f"https://{host}")
+    return origins
+
+
+CSRF_TRUSTED_ORIGINS = _csv_env("CSRF_TRUSTED_ORIGINS") or _default_csrf_trusted_origins()
 
 
 GOOGLE_CLIENT_ID = _env("GOOGLE_CLIENT_ID")
