@@ -1,4 +1,11 @@
-﻿<div class="message ai-message">
+{% if error %}
+<div class="message ai-message">
+    <strong>Error</strong>
+    <p>{{ error }}</p>
+</div>
+{% else %}
+<div class="message ai-message">
     <strong>Repository Summary</strong>
     <p>{{ summary|linebreaksbr }}</p>
 </div>
+{% endif %}

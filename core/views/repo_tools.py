@@ -4,7 +4,7 @@ from django.shortcuts import render, get_object_or_404
 
 from core.jwt_auth import jwt_required
 from core.models import Repository
-from ai.llm import generate_answer
+from ai.llm import LLMRequestError, generate_answer
 
 
 @jwt_required
@@ -12,10 +12,17 @@ def repo_summary(request, repo_id):
     from ai.service import ask_repo_core
     repo = get_object_or_404(Repository, id=repo_id, user=request.user)
 
-    summary, _context = ask_repo_core(
-        "Provide a concise repository summary with key components and data flow.",
-        repo.id,
-    )
+    try:
+        summary, _context = ask_repo_core(
+            "Provide a concise repository summary with key components and data flow.",
+            repo.id,
+        )
+    except LLMRequestError as exc:
+        return render(
+            request,
+            "chat/repo_summary_result.html",
+            {"error": str(exc)},
+        )
 
     return render(
         request,
@@ -107,7 +114,14 @@ CODE:
 {code}
 """
 
-    explanation = generate_answer(prompt)
+    try:
+        explanation = generate_answer(prompt)
+    except LLMRequestError as exc:
+        return render(
+            request,
+            "chat/explain_result.html",
+            {"error": str(exc)},
+        )
 
     return render(
         request,

@@ -16,7 +16,7 @@ from ai.rag.chunker import chunk_text
 from ai.rag.embedder import create_embedding
 from ai.rag.loader import load_repo_files
 from ai.rag.prompt_builder import build_prompt
-from .llm import generate_answer
+from .llm import LLMRequestError, generate_answer
 from ai.service import ask_repo_core
 
 from core.models import DocumentChunk, Repository
@@ -28,6 +28,13 @@ from ai.rag.query_engine import retrieve_context
 app = FastAPI(title="GitBrain AI Service")
 
 llm = OllamaService()
+
+
+def _llm_http_exception(exc):
+    return HTTPException(
+        status_code=getattr(exc, "status_code", 503),
+        detail=str(exc),
+    )
 
 
 class QueryRequest(BaseModel):
@@ -61,7 +68,10 @@ def query_ai(data: QueryRequest):
     {data.question}
     """
 
-    answer = llm.generate(prompt)
+    try:
+        answer = llm.generate(prompt)
+    except LLMRequestError as exc:
+        raise _llm_http_exception(exc)
 
     return {
         "question": data.question,
@@ -120,8 +130,10 @@ def index_repo(data: IndexRepoRequest):
 @app.post("/ai/ask-repo", include_in_schema=False)
 @app.post("/ai/ask-repo/", include_in_schema=False)
 def ask_repo(data: AskRepoRequest):
-
-    answer, context = ask_repo_core(data.question, data.repo_id)
+    try:
+        answer, context = ask_repo_core(data.question, data.repo_id)
+    except LLMRequestError as exc:
+        raise _llm_http_exception(exc)
 
     return {
         "answer": answer,
@@ -169,7 +181,10 @@ CODE:
 {code}
 """
 
-    answer = generate_answer(prompt)
+    try:
+        answer = generate_answer(prompt)
+    except LLMRequestError as exc:
+        raise _llm_http_exception(exc)
 
     return {
         "file_path": str(resolved_path),
@@ -202,7 +217,10 @@ CODE:
 {code}
 """
 
-    answer = generate_answer(prompt)
+    try:
+        answer = generate_answer(prompt)
+    except LLMRequestError as exc:
+        raise _llm_http_exception(exc)
     return {
         "file_path": str(resolved_path),
         "summary": answer
@@ -233,7 +251,10 @@ CODE:
 {code}
 """
 
-    answer = generate_answer(prompt)
+    try:
+        answer = generate_answer(prompt)
+    except LLMRequestError as exc:
+        raise _llm_http_exception(exc)
     return {
         "file_path": str(resolved_path),
         "review": answer
@@ -267,9 +288,14 @@ def ask_repo_stream(
 
     def _stream():
         chunks = []
-        for token in llm.stream_generate(prompt):
-            chunks.append(token)
-            yield token
+        try:
+            for token in llm.stream_generate(prompt):
+                chunks.append(token)
+                yield token
+        except LLMRequestError as exc:
+            yield f"event: message\ndata: {str(exc)}\n\n"
+            yield "event: close\ndata: error\n\n"
+            return
 
         if chunks:
             set_cached_answer(

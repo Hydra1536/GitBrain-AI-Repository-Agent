@@ -178,6 +178,17 @@ docker compose up --build -d
 - RabbitMQ Management: http://localhost:15672 (user: app, pass: app)
 - Postgres DB: localhost:5432 (postgres/12345/gitbrain_db)
 
+### Docker Images
+| Service | Image | Notes |
+|---------|-------|-------|
+| postgres | `pgvector/pgvector:pg16` | PostgreSQL with pgvector |
+| redis | `redis:7` | Cache layer |
+| rabbitmq | `rabbitmq:3-management` | AMQP broker + management UI |
+| nginx | `nginx:latest` | Reverse proxy |
+| django | built from `docker/django/Dockerfile` | Django web app image, base `python:3.11-slim` |
+| fastapi | built from `docker/fastapi/Dockerfile` | AI/RAG service image, base `python:3.11-slim` |
+| celery | built from `docker/celery/Dockerfile` | Background worker image, base `python:3.11-slim` |
+
 ### Exposed Ports & Services
 | Service | Internal Port | External Port | Purpose |
 |---------|---------------|---------------|---------|
@@ -192,7 +203,7 @@ docker compose up --build -d
 ```
 POSTGRES_DB=gitbrain_db    POSTGRES_USER=postgres    POSTGRES_PASSWORD=12345
 CELERY_BROKER_URL=amqp://app:app@rabbitmq:5672//
-OLLAMA_URL=http://host.docker.internal:11434/api/generate    OLLAMA_MODEL=tinyllama
+OLLAMA_URL=http://host.docker.internal:11434/api/generate    OLLAMA_MODEL=tinyllama    OLLAMA_TIMEOUT=180
 GOOGLE_CLIENT_ID=...    GOOGLE_CLIENT_SECRET=...    GOOGLE_REDIRECT_URI=http://localhost:8000/auth/google/callback/
 FASTAPI_URL=http://fastapi:8001
 ```
