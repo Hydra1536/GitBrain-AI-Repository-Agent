@@ -74,6 +74,34 @@ flowchart TD
 6. Redis caches repeated AI responses for faster follow-up queries.
 7. The final answer is streamed back to the browser.
 
+### Retrieval Flow
+
+```
+[Repo Code]
+   ↓
+Chunking
+   ↓
+Embedding (Sentence Transformer)
+   ↓
+Store in pgvector
+   ↓
+
+[User Question]
+
+   ↓
+Embedding (same model)
+   ↓
+Cosine similarity search
+   ↓
+Top 5 chunks
+   ↓
+Context building
+   ↓
+LLM answer
+```
+
+The question follows the same transformer path as the repo chunks: it is embedded with `all-MiniLM-L6-v2`, compared to stored vectors with cosine distance, and the closest five chunks become the context that is sent to Ollama.
+
 ## API Design
 
 This project exposes two internal API surfaces: Django (app + REST) and FastAPI (AI service). They communicate over HTTP using `FASTAPI_URL`.
@@ -231,3 +259,11 @@ d:/gitbrain/
 - PostgreSQL uses the `pgvector` extension for embeddings.
 - `staticfiles/` is generated output from static collection.
 - Large cloned repositories will grow the `repos/` directory over time.
+
+## Limitations
+
+- Chunking slices code into fixed 500-character pieces, so a function or class may run across multiple chunks and lose surrounding context.
+- Only `.py`, `.md`, `.txt`, `.js`, `.html`, and `.css` files are indexed, so other languages or binaries are ignored.
+- Retrieval always returns the top five chunks per repo, which can miss multi-file explanations or instructions that span more than five segments.
+- Embeddings rely on the local `all-MiniLM-L6-v2` model; if it cannot load, the fallback hash-based embedding is significantly less semantic, and downloading the model needs internet access.
+- There is no chat-level memory in the vector search, so follow-up questions lean solely on the newly indexed code chunks and the latest question.
